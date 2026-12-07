@@ -183,7 +183,8 @@ xcframework: fetch
 	$(MAKE) -f zig/xcframework/xcframework.mk LLAMA_CPP_DIR=$(LLAMA_CPP_DIR)
 
 # The web UI. upstream's CMake (scripts/ui-assets.cmake, LLAMA_BUILD_UI)
-# copies tools/ui to its build tree, runs `npm ci` and `npm run build` there
+# stages ui/ (the chat app in apps/chat beside the lib/ packages it imports)
+# in its build tree, runs `npm ci` and `npm run build` in apps/chat
 # with the output directory and build number in the environment, then embeds
 # the result. This is the npm half, staged in .ui/ so the checkout is never
 # written to (npm writes node_modules and .svelte-kit beside its sources);
@@ -194,10 +195,10 @@ PORT         ?= 8080
 
 ui: fetch
 	mkdir -p $(UI_DIR)
-	rsync -a --delete --exclude node_modules --exclude .svelte-kit --exclude dist $(LLAMA_CPP_DIR)/tools/ui/ $(UI_DIR)/src/
-	cd $(UI_DIR)/src && npm ci --no-audit --no-fund
+	rsync -a --delete --exclude node_modules --exclude .svelte-kit --exclude dist $(LLAMA_CPP_DIR)/ui/ $(UI_DIR)/src/
+	cd $(UI_DIR)/src/apps/chat && npm ci --no-audit --no-fund
 	rm -rf $(UI_DIR)/dist
-	cd $(UI_DIR)/src && LLAMA_UI_OUT_DIR="$(abspath $(UI_DIR))/dist" LLAMA_UI_VERSION=$(UI_BUILD_NUM) \
+	cd $(UI_DIR)/src/apps/chat && LLAMA_UI_OUT_DIR="$(abspath $(UI_DIR))/dist" LLAMA_UI_VERSION=$(UI_BUILD_NUM) \
 		LLAMA_BUILD_NUMBER=$(UI_BUILD_NUM) npm run build
 	test -f $(UI_DIR)/dist/index.html
 

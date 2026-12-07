@@ -83,10 +83,13 @@ const src_dep = "llama_cpp";
 /// `git rev-parse --short HEAD` and `build_number` the build tag's number
 /// (`git describe --tags --match 'b*'`), as cmake/build-info.cmake derives
 /// them.
-const version = "1.0.0";
-const ggml_version = "1.0.0";
-const commit = "b1b770d90";
-const build_number = 12359;
+const version = "1.1.0";
+const ggml_version = "1.1.1";
+const commit = "171527522";
+const build_number = 12774;
+/// `ggml_version`'s parts, as ggml/CMakeLists.txt sets `GGML_VERSION_MAJOR`
+/// and kin before joining them.
+const ggml_semver = std.SemanticVersion.parse(ggml_version) catch unreachable;
 
 /// The platforms this build knows how to configure.
 ///
@@ -320,15 +323,16 @@ const metal_objc_sources = [_][]const u8{
 /// `ggml-metal-device.m`. Each becomes a `ggml_metallib_<name>_{start,end}`
 /// symbol pair the Objective-C device layer reads at load time.
 const metal_kernels = [_][]const u8{
-    "fa_aux",          "fa_f16",      "fa_f32",      "fa_q4_0",
-    "fa_q4_1",         "fa_q5_0",     "fa_q5_1",     "fa_q8_0",
-    "fa_tensor",       "fa_vec_f16",  "fa_vec_f32",  "fa_vec_q4_0",
-    "fa_vec_q4_1",     "fa_vec_q5_0", "fa_vec_q5_1", "fa_vec_q8_0",
-    "mul_mv",          "mul_mv_mma",  "mul_mm",      "quantize",
-    "softmax",         "norm",        "unary",       "binbcast",
-    "reduce",          "tri",         "ssm",         "wkv",
-    "gated_delta_net", "solve_tri",   "rope",        "conv",
-    "upscale",         "argsort",     "pool",        "misc",
+    "fa_aux",      "fa_f16",          "fa_f32",      "fa_q4_0",
+    "fa_q4_1",     "fa_q5_0",         "fa_q5_1",     "fa_q8_0",
+    "fa_tensor",   "fa_vec_f16",      "fa_vec_f32",  "fa_vec_q4_0",
+    "fa_vec_q4_1", "fa_vec_q5_0",     "fa_vec_q5_1", "fa_vec_q8_0",
+    "mul_mv",      "mul_mv_mma",      "mul_mm",      "mul_mm_tensor",
+    "quantize",    "softmax",         "norm",        "unary",
+    "binbcast",    "reduce",          "tri",         "ssm",
+    "wkv",         "gated_delta_net", "solve_tri",   "rope",
+    "conv",        "upscale",         "argsort",     "pool",
+    "misc",
 };
 
 const llama_sources = [_][]const u8{
@@ -367,22 +371,23 @@ const common_sources = [_][]const u8{
     "common/preset.cpp",                   "common/reasoning-budget.cpp",
     "common/sampling.cpp",                 "common/speculative.cpp",
     "common/subproc.cpp",                  "common/trie.cpp",
-    "common/unicode.cpp",
-    "common/jinja/lexer.cpp",              "common/jinja/parser.cpp",
-    "common/jinja/runtime.cpp",            "common/jinja/value.cpp",
-    "common/jinja/string.cpp",             "common/jinja/caps.cpp",
+    "common/unicode.cpp",                  "common/jinja/lexer.cpp",
+    "common/jinja/parser.cpp",             "common/jinja/runtime.cpp",
+    "common/jinja/value.cpp",              "common/jinja/string.cpp",
+    "common/jinja/caps.cpp",
     // common/parsers/sources.cmake's LLAMA_CHAT_PARSERS_SOURCES
-    "common/parsers/parsers.cpp",          "common/parsers/cohere2moe.cpp",
-    "common/parsers/deepseek.cpp",         "common/parsers/functionary-v3-2.cpp",
-    "common/parsers/gemma4.cpp",           "common/parsers/gigachat-v3.cpp",
-    "common/parsers/gpt-oss.cpp",          "common/parsers/harmony-xml.cpp",
-    "common/parsers/k2-horizon.cpp",       "common/parsers/kimi-k2.cpp",
-    "common/parsers/kimi-k3.cpp",          "common/parsers/ling3.cpp",
-    "common/parsers/lfm2.cpp",             "common/parsers/llm-jp-harmony.cpp",
-    "common/parsers/minicpm5.cpp",         "common/parsers/minimax-m3.cpp",
-    "common/parsers/ministral3.cpp",       "common/parsers/muse-glimmer.cpp",
-    "common/parsers/muse-spark.cpp",       "common/parsers/qwen3-coder.cpp",
-    "common/parsers/translate-gemma.cpp",
+                  "common/parsers/parsers.cpp",
+    "common/parsers/cohere2moe.cpp",       "common/parsers/deepseek.cpp",
+    "common/parsers/functionary-v3-2.cpp", "common/parsers/gemma4.cpp",
+    "common/parsers/gigachat-v3.cpp",      "common/parsers/gpt-oss.cpp",
+    "common/parsers/harmony-xml.cpp",      "common/parsers/k2-horizon.cpp",
+    "common/parsers/kimi-k2.cpp",          "common/parsers/kimi-k3.cpp",
+    "common/parsers/ling3.cpp",            "common/parsers/lfm2.cpp",
+    "common/parsers/llm-jp-harmony.cpp",   "common/parsers/minicpm5.cpp",
+    "common/parsers/minimax-m3.cpp",       "common/parsers/ministral3.cpp",
+    "common/parsers/muse-glimmer.cpp",     "common/parsers/muse-spark.cpp",
+    "common/parsers/qwen3-coder.cpp",      "common/parsers/translate-gemma.cpp",
+    "common/parsers/inkling.cpp",
 };
 
 /// mtmd's private definition for `M_PI` (`tools/mtmd/CMakeLists.txt:115`).
@@ -411,7 +416,7 @@ const server_context_sources = [_][]const u8{
     "tools/server/server-context.cpp",  "tools/server/server-realtime.cpp",
     "tools/server/server-stream.cpp",   "tools/server/server-tools.cpp",
     "tools/server/server-mcp.cpp",      "tools/server/server-schema.cpp",
-    "tools/server/server-decision.cpp",
+    "tools/server/server-decision.cpp", "tools/server/server-slot-sched.cpp",
 };
 
 const server_impl_sources = [_][]const u8{
@@ -449,6 +454,7 @@ const vulkan_features = [_]VulkanFeature{
     .{ .extension = "GL_KHR_cooperative_matrix", .test_shader = "coopmat.comp", .define = "GGML_VULKAN_COOPMAT_GLSLC_SUPPORT" },
     .{ .extension = "GL_NV_cooperative_matrix2", .test_shader = "coopmat2.comp", .define = "GGML_VULKAN_COOPMAT2_GLSLC_SUPPORT" },
     .{ .extension = "GL_NV_cooperative_matrix_decode_vector", .test_shader = "coopmat2_decode_vector.comp", .define = "GGML_VULKAN_COOPMAT2_DECODE_VECTOR_GLSLC_SUPPORT" },
+    .{ .extension = "GL_EXT_cooperative_matrix_maintenance1", .test_shader = "coopmat_maintenance1.comp", .define = "GGML_VULKAN_COOPMAT_MAINTENANCE1_GLSLC_SUPPORT" },
     .{ .extension = "GL_EXT_integer_dot_product", .test_shader = "integer_dot.comp", .define = "GGML_VULKAN_INTEGER_DOT_GLSLC_SUPPORT" },
     .{ .extension = "GL_EXT_bfloat16", .test_shader = "bfloat16.comp", .define = "GGML_VULKAN_BFLOAT16_GLSLC_SUPPORT" },
     .{ .extension = "GL_EXT_float_e2m1", .test_shader = "float_e2m1.comp", .define = "GGML_VULKAN_FLOAT_E2M1_GLSLC_SUPPORT" },
@@ -474,7 +480,7 @@ const Vulkan = struct {
 /// The CUDA backend's sources, relative to the sources.
 const cuda_dir = "ggml/src/ggml-cuda";
 
-/// The FlashAttention K/V types `ggml_cuda_fattn_vec_instances` knows
+/// The FlashAttention K/V types `ggml_cuda_fattn_instances` knows
 /// (`ggml/cmake/common.cmake:61`), in its order; `f8_e4m3` since v1.0.0.
 const cuda_fa_types = [_][]const u8{ "q4_0", "q4_1", "q5_0", "q5_1", "q8_0", "bf16", "f16", "f8_e4m3" };
 
@@ -504,6 +510,9 @@ const Cuda = struct {
     /// The `.cu` files under `fattn-vec-instance-*` that the selected
     /// FlashAttention K/V combinations compile.
     fa_vec_sources: []const []const u8,
+    /// The selected FlashAttention K/V combinations, `"<k>-<v>"`: the tile
+    /// and MMA instances are globbed per combination.
+    fa_combinations: []const []const u8,
 };
 
 /// The generated `ui.h` and `ui.cpp`.
@@ -683,7 +692,7 @@ const Config = struct {
             .objc = try join(b, &objc_std, defs.items),
             .vulkan = vulkan,
             .cuda = cuda,
-            .ui =b.option([]const u8, "ui", "Embed the web UI built in this directory (a SvelteKit dist; `make ui` writes .ui/dist). Default: no UI"),
+            .ui = b.option([]const u8, "ui", "Embed the web UI built in this directory (a SvelteKit dist; `make ui` writes .ui/dist). Default: no UI"),
             .ui_gzip = b.option(bool, "ui-gzip", "gzip-compress the embedded web UI, as upstream's LLAMA_UI_GZIP (default true)") orelse true,
         };
     }
@@ -709,7 +718,13 @@ const Config = struct {
         mod.addConfigHeader(b.addConfigHeader(.{
             .style = .{ .cmake = self.src.path("ggml/src/ggml-version.h.in") },
             .include_path = "ggml-version.h",
-        }, .{ .GGML_VERSION = ggml_version, .GGML_BUILD_COMMIT = commit }));
+        }, .{
+            .GGML_VERSION = ggml_version,
+            .GGML_BUILD_COMMIT = commit,
+            .GGML_VERSION_MAJOR = @as(i64, ggml_semver.major),
+            .GGML_VERSION_MINOR = @as(i64, ggml_semver.minor),
+            .GGML_VERSION_PATCH = @as(i64, ggml_semver.patch),
+        }));
 
         mod.addCSourceFiles(.{ .root = self.src.path(""), .files = &ggml_c_sources, .flags = self.c });
         mod.addCSourceFiles(.{ .root = self.src.path(""), .files = &ggml_cxx_sources, .flags = self.cxx });
@@ -842,6 +857,8 @@ const Config = struct {
 
         var files: std.ArrayList([]const u8) = .empty;
         try files.appendSlice(b.allocator, &mtmd_sources);
+        // tools/mtmd/CMakeLists.txt:34: the ffmpeg decoder, only with MTMD_VIDEO.
+        if (self.mtmd_video) try files.append(b.allocator, "tools/mtmd/mtmd-helper-video-ffmpeg.cpp");
         try self.appendGlob(&files, "tools/mtmd/models", ".cpp");
 
         const base = try join(b, self.cxx, &mtmd_defines);
@@ -865,12 +882,14 @@ const Config = struct {
     /// - `ggml`: The ggml archive.
     /// - `llama`: The libllama archive.
     /// - `mtmd`: The mtmd archive.
+    /// - `hash`: The vendor-hash archive, which server-context links.
     /// - Returns: Both executables; propagates UI-embedding failures.
     pub fn addCli(
         self: *const Self,
         ggml: *std.Build.Step.Compile,
         llama: *std.Build.Step.Compile,
         mtmd: *std.Build.Step.Compile,
+        hash: *std.Build.Step.Compile,
     ) !Executables {
         const b = self.b;
         // cpp-httplib, needed by the server and by common's downloader.
@@ -930,7 +949,7 @@ const Config = struct {
             const mod = self.baseModule();
             mod.addIncludePath(ui_include);
             if (ui_headers) |h| {
-                // tools/ui/CMakeLists.txt:63, add_library(llama-ui ui.cpp) with cxx_std_17.
+                // ui/apps/chat/CMakeLists.txt:89, add_library(llama-ui ui.cpp) with cxx_std_17.
                 mod.addCSourceFile(.{ .file = h.cpp, .flags = self.cxx_std });
             } else {
                 mod.addCSourceFiles(.{
@@ -949,6 +968,9 @@ const Config = struct {
             mod.addCSourceFiles(.{ .root = self.src.path(""), .files = &server_context_sources, .flags = self.cxx });
             mod.linkLibrary(common);
             mod.linkLibrary(mtmd);
+            // tools/server/CMakeLists.txt:41: server-common.cpp hashes with vendor::hash.
+            mod.addIncludePath(self.src.path("vendor"));
+            mod.linkLibrary(hash);
             break :blk self.addLibrary("server-context", mod);
         };
 
@@ -1237,8 +1259,14 @@ const Config = struct {
         var files: std.ArrayList([]const u8) = .empty;
         try self.appendGlobPrefixed(&files, cuda_dir, "", ".cu");
         const inst = cuda_dir ++ "/template-instances";
-        for ([_][]const u8{ "fattn-tile", "fattn-mma", "mmq", "mmf" }) |prefix| {
+        for ([_][]const u8{ "mmq", "mmf" }) |prefix| {
             try self.appendGlobPrefixed(&files, inst, prefix, ".cu");
+        }
+        // `ggml_cuda_fattn_instances` (ggml/cmake/common.cmake:60): the
+        // tile and MMA instances of each selected K/V combination.
+        for (cu.fa_combinations) |pair| {
+            try self.appendGlobPrefixed(&files, inst, b.fmt("fattn-tile-instance-{s}-", .{pair}), ".cu");
+            try self.appendGlobPrefixed(&files, inst, b.fmt("fattn-mma-f16-instance-{s}-", .{pair}), ".cu");
         }
         try files.appendSlice(b.allocator, cu.fa_vec_sources);
 
@@ -1305,7 +1333,7 @@ const Config = struct {
     /// Upstream's CMake first provisions the SvelteKit bundle -- `npm ci` and
     /// `npm run build` under `LLAMA_BUILD_UI`, or a download under
     /// `LLAMA_USE_PREBUILT_UI` -- then writes every file of it into
-    /// `tools/ui/ui.h.in` and `ui.cpp.in` as byte arrays. The npm half is the
+    /// `ui/apps/chat/ui.h.in` and `ui.cpp.in` as byte arrays. The npm half is the
     /// Makefile's `ui` target here; `zig/ui_embed.zig` does the rest.
     ///
     /// - `dist_path`: The bundle's directory, relative to the build root or
@@ -1329,8 +1357,8 @@ const Config = struct {
         });
         const run = b.addRunArtifact(tool);
         run.addDirectoryArg2(dist, .{});
-        run.addFileArg(self.src.path("tools/ui/ui.h.in"));
-        run.addFileArg(self.src.path("tools/ui/ui.cpp.in"));
+        run.addFileArg(self.src.path("ui/apps/chat/ui.h.in"));
+        run.addFileArg(self.src.path("ui/apps/chat/ui.cpp.in"));
         run.addArg(if (self.ui_gzip) "1" else "0");
         const h = run.addOutputFileArg2("ui.h", .{});
         const cpp = run.addOutputFileArg2("ui.cpp", .{});
@@ -1535,7 +1563,7 @@ const Config = struct {
 
     /// Read the `-Dcuda` options and resolve them into `nvcc`'s command line
     /// and the toolkit's link inputs, as `ggml-cuda/CMakeLists.txt` and
-    /// `ggml_cuda_fattn_vec_instances` (`ggml/cmake/common.cmake:60`) do.
+    /// `ggml_cuda_fattn_instances` (`ggml/cmake/common.cmake:60`) do.
     ///
     /// The defines are the ones CMake's `flags.make` gives the target, in its
     /// order: the 49 FlashAttention K/V switches and their summary,
@@ -1632,6 +1660,7 @@ const Config = struct {
             .libgcc = libgcc,
             .flags = flags.items,
             .fa_vec_sources = fa.sources,
+            .fa_combinations = fa.combinations,
         };
     }
 
@@ -1707,9 +1736,11 @@ const Config = struct {
         defines: []const []const u8,
         /// The vector-kernel instance per selected pair.
         sources: []const []const u8,
+        /// The selected pairs.
+        combinations: []const []const u8,
     };
 
-    /// Resolve `GGML_CUDA_FA_QUANTS` as `ggml_cuda_fattn_vec_instances` does:
+    /// Resolve `GGML_CUDA_FA_QUANTS` as `ggml_cuda_fattn_instances` does:
     /// `f16-f16` always, plus each listed pair, or every pair for `all`.
     ///
     /// CMake orders its 49 switches by the define's name when it writes
@@ -1773,7 +1804,7 @@ const Config = struct {
         for (selected.items) |pair| {
             try sources.append(b.allocator, b.fmt("{s}/template-instances/fattn-vec-instance-{s}.cu", .{ cuda_dir, pair }));
         }
-        return .{ .defines = defines.items, .sources = sources.items };
+        return .{ .defines = defines.items, .sources = sources.items, .combinations = selected.items };
     }
 };
 
@@ -1812,7 +1843,7 @@ pub fn build(b: *std.Build) !void {
         xcf_step.dependOn(&b.addInstallFile(cfg.libc_file.?, "apple-libc.txt").step);
     }
 
-    const exes = try cfg.addCli(ggml, llama, mtmd);
+    const exes = try cfg.addCli(ggml, llama, mtmd, hash);
     const cli = exes.cli;
     b.installArtifact(cli);
 
