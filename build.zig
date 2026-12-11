@@ -83,10 +83,10 @@ const src_dep = "llama_cpp";
 /// `git rev-parse --short HEAD` and `build_number` the build tag's number
 /// (`git describe --tags --match 'b*'`), as cmake/build-info.cmake derives
 /// them.
-const version = "1.1.0";
-const ggml_version = "1.1.1";
-const commit = "171527522";
-const build_number = 12774;
+const version = "1.1.1";
+const ggml_version = "1.2.0";
+const commit = "1579b0254";
+const build_number = 12977;
 /// `ggml_version`'s parts, as ggml/CMakeLists.txt sets `GGML_VERSION_MAJOR`
 /// and kin before joining them.
 const ggml_semver = std.SemanticVersion.parse(ggml_version) catch unreachable;
@@ -377,7 +377,7 @@ const common_sources = [_][]const u8{
     "common/jinja/caps.cpp",
     // common/parsers/sources.cmake's LLAMA_CHAT_PARSERS_SOURCES
                   "common/parsers/parsers.cpp",
-    "common/parsers/cohere2moe.cpp",       "common/parsers/deepseek.cpp",
+    "common/parsers/apertus.cpp",          "common/parsers/cohere2moe.cpp",       "common/parsers/deepseek.cpp",
     "common/parsers/functionary-v3-2.cpp", "common/parsers/gemma4.cpp",
     "common/parsers/gigachat-v3.cpp",      "common/parsers/gpt-oss.cpp",
     "common/parsers/harmony-xml.cpp",      "common/parsers/k2-horizon.cpp",
@@ -387,7 +387,7 @@ const common_sources = [_][]const u8{
     "common/parsers/minimax-m3.cpp",       "common/parsers/ministral3.cpp",
     "common/parsers/muse-glimmer.cpp",     "common/parsers/muse-spark.cpp",
     "common/parsers/qwen3-coder.cpp",      "common/parsers/translate-gemma.cpp",
-    "common/parsers/inkling.cpp",
+    "common/parsers/inkling.cpp",          "common/parsers/olala.cpp",
 };
 
 /// mtmd's private definition for `M_PI` (`tools/mtmd/CMakeLists.txt:115`).
